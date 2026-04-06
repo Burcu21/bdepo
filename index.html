@@ -1,0 +1,699 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kişisel Harcama Takipçisi</title>
+  <style>
+    /* ── Reset & Genel ── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+      color: #e0e0e0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 24px 16px 60px;
+    }
+
+    h1 {
+      font-size: 2rem;
+      margin-bottom: 6px;
+      text-align: center;
+      color: #fff;
+    }
+
+    .subtitle {
+      text-align: center;
+      color: #aaa;
+      margin-bottom: 28px;
+      font-size: 0.95rem;
+    }
+
+    /* ── Kart Düzeni ── */
+    .container {
+      width: 100%;
+      max-width: 960px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+    }
+
+    @media (max-width: 700px) {
+      .container { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 16px;
+      padding: 24px;
+      backdrop-filter: blur(8px);
+    }
+
+    .card h2 {
+      font-size: 1.15rem;
+      margin-bottom: 16px;
+      color: #c9b8ff;
+    }
+
+    /* ── Form ── */
+    .form-group { margin-bottom: 14px; }
+
+    .form-group label {
+      display: block;
+      margin-bottom: 5px;
+      font-size: 0.85rem;
+      color: #bbb;
+    }
+
+    .form-group input,
+    .form-group select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid rgba(255,255,255,0.15);
+      border-radius: 8px;
+      background: rgba(255,255,255,0.08);
+      color: #fff;
+      font-size: 0.95rem;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .form-group input:focus,
+    .form-group select:focus {
+      border-color: #7c5cfc;
+    }
+
+    .form-group select option {
+      background: #302b63;
+      color: #fff;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 10px 20px;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.9rem;
+      font-weight: 600;
+      transition: transform 0.15s, box-shadow 0.2s;
+    }
+
+    .btn:active { transform: scale(0.97); }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #7c5cfc, #a78bfa);
+      color: #fff;
+      width: 100%;
+      justify-content: center;
+    }
+
+    .btn-primary:hover { box-shadow: 0 4px 20px rgba(124,92,252,0.45); }
+
+    .btn-csv {
+      background: linear-gradient(135deg, #10b981, #34d399);
+      color: #fff;
+      margin-top: 12px;
+    }
+
+    .btn-csv:hover { box-shadow: 0 4px 16px rgba(16,185,129,0.4); }
+
+    /* ── Özet Kartı ── */
+    .summary-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 0;
+      border-bottom: 1px solid rgba(255,255,255,0.07);
+    }
+
+    .summary-row:last-child { border-bottom: none; }
+
+    .summary-label { font-size: 0.9rem; color: #aaa; }
+
+    .summary-value {
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: #fff;
+    }
+
+    .month-selector {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .month-selector select {
+      flex: 1;
+      padding: 8px 10px;
+      border: 1px solid rgba(255,255,255,0.15);
+      border-radius: 8px;
+      background: rgba(255,255,255,0.08);
+      color: #fff;
+      font-size: 0.9rem;
+      outline: none;
+    }
+
+    .month-selector select option {
+      background: #302b63;
+      color: #fff;
+    }
+
+    /* ── Pasta Grafiği ── */
+    .pie-wrapper {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 18px;
+    }
+
+    .pie-chart {
+      width: 200px;
+      height: 200px;
+      border-radius: 50%;
+      background: conic-gradient(#888 0% 100%);
+      position: relative;
+      box-shadow: 0 4px 24px rgba(0,0,0,0.3);
+    }
+
+    .pie-chart-center {
+      position: absolute;
+      top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      width: 90px; height: 90px;
+      border-radius: 50%;
+      background: #24243e;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 0.85rem;
+      color: #c9b8ff;
+      text-align: center;
+      line-height: 1.2;
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 16px;
+      justify-content: center;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.8rem;
+      color: #ccc;
+    }
+
+    .legend-color {
+      width: 12px; height: 12px;
+      border-radius: 3px;
+      flex-shrink: 0;
+    }
+
+    /* ── Harcama Listesi ── */
+    .expense-list { max-height: 400px; overflow-y: auto; }
+
+    .expense-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+      background: rgba(255,255,255,0.04);
+      border-radius: 10px;
+      transition: background 0.2s;
+    }
+
+    .expense-item:hover { background: rgba(255,255,255,0.09); }
+
+    .expense-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .cat-badge {
+      width: 10px; height: 10px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .expense-desc {
+      font-size: 0.9rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .expense-meta {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+
+    .expense-amount {
+      font-weight: 700;
+      font-size: 0.95rem;
+      color: #f87171;
+    }
+
+    .expense-date {
+      font-size: 0.75rem;
+      color: #888;
+    }
+
+    .btn-delete {
+      background: none;
+      border: none;
+      color: #f87171;
+      cursor: pointer;
+      font-size: 1.1rem;
+      padding: 2px 6px;
+      border-radius: 6px;
+      transition: background 0.2s;
+    }
+
+    .btn-delete:hover { background: rgba(248,113,113,0.15); }
+
+    .empty-msg {
+      text-align: center;
+      color: #666;
+      padding: 32px 0;
+      font-size: 0.9rem;
+    }
+
+    .full-width { grid-column: 1 / -1; }
+
+    /* ── Scrollbar ── */
+    .expense-list::-webkit-scrollbar { width: 6px; }
+    .expense-list::-webkit-scrollbar-track { background: transparent; }
+    .expense-list::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.15); border-radius: 3px; }
+  </style>
+</head>
+<body>
+
+  <h1>Kişisel Harcama Takipçisi</h1>
+  <p class="subtitle">Harcamalarınızı kolayca yönetin ve analiz edin</p>
+
+  <div class="container">
+
+    <!-- ── Harcama Ekle ── -->
+    <div class="card">
+      <h2>Harcama Ekle</h2>
+      <form id="expenseForm">
+        <div class="form-group">
+          <label for="desc">Açıklama</label>
+          <input type="text" id="desc" placeholder="Ör: Market alışverişi" required />
+        </div>
+        <div class="form-group">
+          <label for="amount">Tutar (₺)</label>
+          <input type="number" id="amount" placeholder="0.00" min="0.01" step="0.01" required />
+        </div>
+        <div class="form-group">
+          <label for="category">Kategori</label>
+          <select id="category">
+            <option value="Yiyecek">🍔 Yiyecek</option>
+            <option value="Ulaşım">🚌 Ulaşım</option>
+            <option value="Eğlence">🎬 Eğlence</option>
+            <option value="Faturalar">💡 Faturalar</option>
+            <option value="Sağlık">🏥 Sağlık</option>
+            <option value="Giyim">👗 Giyim</option>
+            <option value="Eğitim">📚 Eğitim</option>
+            <option value="Diğer">📦 Diğer</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="date">Tarih</label>
+          <input type="date" id="date" required />
+        </div>
+        <button type="submit" class="btn btn-primary">+ Harcama Ekle</button>
+      </form>
+    </div>
+
+    <!-- ── Aylık Özet ── -->
+    <div class="card">
+      <h2>Aylık Özet</h2>
+      <div class="month-selector">
+        <select id="monthSelect"></select>
+      </div>
+      <div id="summaryContent"></div>
+      <button class="btn btn-csv" id="csvBtn" onclick="downloadCSV()">⬇ CSV Olarak İndir</button>
+    </div>
+
+    <!-- ── Pasta Grafiği ── -->
+    <div class="card">
+      <h2>Kategori Dağılımı</h2>
+      <div class="pie-wrapper">
+        <div class="pie-chart" id="pieChart">
+          <div class="pie-chart-center" id="pieCenter">Veri Yok</div>
+        </div>
+        <div class="legend" id="legend"></div>
+      </div>
+    </div>
+
+    <!-- ── Harcama Listesi ── -->
+    <div class="card">
+      <h2>Harcamalar</h2>
+      <div class="expense-list" id="expenseList"></div>
+    </div>
+
+  </div>
+
+  <script>
+    /* ══════════════════════════════════════
+       Kişisel Harcama Takipçisi – Vanilla JS
+       ══════════════════════════════════════ */
+
+    // ── Kategori Renkleri ──
+    var COLORS = {
+      'Yiyecek':   '#f97316',
+      'Ulaşım':   '#3b82f6',
+      'Eğlence':  '#a855f7',
+      'Faturalar': '#eab308',
+      'Sağlık':   '#ef4444',
+      'Giyim':    '#ec4899',
+      'Eğitim':   '#14b8a6',
+      'Diğer':    '#6b7280'
+    };
+
+    var AY_ISIMLERI = [
+      'Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran',
+      'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'
+    ];
+
+    // ── Yardımcı: HTML Escape ──
+    function escapeHTML(str) {
+      var div = document.createElement('div');
+      div.appendChild(document.createTextNode(str));
+      return div.innerHTML;
+    }
+
+    // ── localStorage İşlemleri ──
+    function getExpenses() {
+      try {
+        var data = localStorage.getItem('expenses');
+        return data ? JSON.parse(data) : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function saveExpenses(expenses) {
+      localStorage.setItem('expenses', JSON.stringify(expenses));
+    }
+
+    function addExpense(expense) {
+      var expenses = getExpenses();
+      expense.id = Date.now().toString();
+      expenses.push(expense);
+      saveExpenses(expenses);
+      return expense;
+    }
+
+    function deleteExpense(id) {
+      var expenses = getExpenses();
+      var filtered = expenses.filter(function(e) { return e.id !== id; });
+      saveExpenses(filtered);
+    }
+
+    // ── Ay Seçici Doldurma ──
+    function populateMonthSelector() {
+      var select = document.getElementById('monthSelect');
+      var expenses = getExpenses();
+      var months = {};
+      var now = new Date();
+      var currentKey = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
+
+      // Mevcut ayı her zaman ekle
+      months[currentKey] = true;
+
+      expenses.forEach(function(e) {
+        var d = new Date(e.date);
+        var key = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+        months[key] = true;
+      });
+
+      var sortedKeys = Object.keys(months).sort().reverse();
+      var prevValue = select.value;
+
+      select.innerHTML = '';
+      sortedKeys.forEach(function(key) {
+        var parts = key.split('-');
+        var year = parseInt(parts[0]);
+        var month = parseInt(parts[1]);
+        var opt = document.createElement('option');
+        opt.value = key;
+        opt.textContent = AY_ISIMLERI[month - 1] + ' ' + year;
+        select.appendChild(opt);
+      });
+
+      if (prevValue && sortedKeys.indexOf(prevValue) !== -1) {
+        select.value = prevValue;
+      } else {
+        select.value = currentKey;
+      }
+    }
+
+    // ── Seçilen Aya Göre Filtreleme ──
+    function getFilteredExpenses() {
+      var selectedMonth = document.getElementById('monthSelect').value;
+      if (!selectedMonth) return [];
+      var expenses = getExpenses();
+      return expenses.filter(function(e) {
+        var d = new Date(e.date);
+        var key = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+        return key === selectedMonth;
+      });
+    }
+
+    // ── Özet Güncelle ──
+    function updateSummary() {
+      var filtered = getFilteredExpenses();
+      var container = document.getElementById('summaryContent');
+
+      var total = 0;
+      var categoryTotals = {};
+
+      filtered.forEach(function(e) {
+        var amt = parseFloat(e.amount);
+        total += amt;
+        if (!categoryTotals[e.category]) categoryTotals[e.category] = 0;
+        categoryTotals[e.category] += amt;
+      });
+
+      var html = '';
+      html += '<div class="summary-row">';
+      html += '  <span class="summary-label">Toplam Harcama</span>';
+      html += '  <span class="summary-value">' + total.toFixed(2) + ' ₺</span>';
+      html += '</div>';
+      html += '<div class="summary-row">';
+      html += '  <span class="summary-label">İşlem Sayısı</span>';
+      html += '  <span class="summary-value">' + filtered.length + '</span>';
+      html += '</div>';
+
+      var cats = Object.keys(categoryTotals).sort(function(a, b) {
+        return categoryTotals[b] - categoryTotals[a];
+      });
+
+      cats.forEach(function(cat) {
+        html += '<div class="summary-row">';
+        html += '  <span class="summary-label">' + cat + '</span>';
+        html += '  <span class="summary-value">' + categoryTotals[cat].toFixed(2) + ' ₺</span>';
+        html += '</div>';
+      });
+
+      container.innerHTML = html;
+    }
+
+    // ── Pasta Grafiği (conic-gradient) ──
+    function updatePieChart() {
+      var filtered = getFilteredExpenses();
+      var pie = document.getElementById('pieChart');
+      var center = document.getElementById('pieCenter');
+      var legendEl = document.getElementById('legend');
+
+      var categoryTotals = {};
+      var total = 0;
+
+      filtered.forEach(function(e) {
+        var amt = parseFloat(e.amount);
+        total += amt;
+        if (!categoryTotals[e.category]) categoryTotals[e.category] = 0;
+        categoryTotals[e.category] += amt;
+      });
+
+      if (total === 0) {
+        pie.style.background = 'conic-gradient(#444 0% 100%)';
+        center.textContent = 'Veri Yok';
+        legendEl.innerHTML = '';
+        return;
+      }
+
+      center.textContent = total.toFixed(0) + ' ₺';
+
+      var gradientParts = [];
+      var legendHTML = '';
+      var currentDeg = 0;
+
+      var cats = Object.keys(categoryTotals).sort(function(a, b) {
+        return categoryTotals[b] - categoryTotals[a];
+      });
+
+      cats.forEach(function(cat) {
+        var pct = (categoryTotals[cat] / total) * 100;
+        var color = COLORS[cat] || '#6b7280';
+        var startDeg = currentDeg;
+        var endDeg = currentDeg + (pct * 3.6);
+        gradientParts.push(color + ' ' + startDeg.toFixed(2) + 'deg ' + endDeg.toFixed(2) + 'deg');
+        currentDeg = endDeg;
+
+        legendHTML += '<div class="legend-item">';
+        legendHTML += '  <span class="legend-color" style="background:' + color + '"></span>';
+        legendHTML += '  ' + cat + ' (' + pct.toFixed(1) + '%)';
+        legendHTML += '</div>';
+      });
+
+      pie.style.background = 'conic-gradient(' + gradientParts.join(', ') + ')';
+      legendEl.innerHTML = legendHTML;
+    }
+
+    // ── Harcama Listesi ──
+    function renderExpenseList() {
+      var filtered = getFilteredExpenses();
+      var listEl = document.getElementById('expenseList');
+
+      if (filtered.length === 0) {
+        listEl.innerHTML = '<div class="empty-msg">Bu ay için harcama bulunmuyor.</div>';
+        return;
+      }
+
+      // Tarihe göre sırala (en yeni üstte)
+      filtered.sort(function(a, b) {
+        return new Date(b.date) - new Date(a.date);
+      });
+
+      var html = '';
+      filtered.forEach(function(e) {
+        var color = COLORS[e.category] || '#6b7280';
+        var dateFormatted = new Date(e.date).toLocaleDateString('tr-TR');
+        html += '<div class="expense-item">';
+        html += '  <div class="expense-left">';
+        html += '    <span class="cat-badge" style="background:' + color + '"></span>';
+        html += '    <span class="expense-desc" title="' + escapeHTML(e.description) + '">' + escapeHTML(e.description) + '</span>';
+        html += '  </div>';
+        html += '  <div class="expense-meta">';
+        html += '    <span class="expense-date">' + dateFormatted + '</span>';
+        html += '    <span class="expense-amount">-' + parseFloat(e.amount).toFixed(2) + ' ₺</span>';
+        html += '    <button class="btn-delete" onclick="handleDelete(\'' + e.id + '\')" title="Sil">✕</button>';
+        html += '  </div>';
+        html += '</div>';
+      });
+
+      listEl.innerHTML = html;
+    }
+
+    // ── Silme İşlemi ──
+    function handleDelete(id) {
+      if (confirm('Bu harcamayı silmek istediğinize emin misiniz?')) {
+        deleteExpense(id);
+        refreshAll();
+      }
+    }
+
+    // ── CSV İndirme ──
+    function downloadCSV() {
+      var filtered = getFilteredExpenses();
+
+      if (filtered.length === 0) {
+        alert('İndirilecek harcama bulunmuyor.');
+        return;
+      }
+
+      var selectedMonth = document.getElementById('monthSelect').value;
+      var parts = selectedMonth.split('-');
+      var year = parts[0];
+      var month = parseInt(parts[1]);
+      var monthName = AY_ISIMLERI[month - 1];
+
+      var csvContent = '\uFEFF'; // BOM for Turkish characters in Excel
+      csvContent += 'Açıklama;Kategori;Tutar (₺);Tarih\n';
+
+      filtered.forEach(function(e) {
+        var dateFormatted = new Date(e.date).toLocaleDateString('tr-TR');
+        var safeDesc = e.description.replace(/"/g, '""');
+        csvContent += '"' + safeDesc + '";"' + e.category + '";' + parseFloat(e.amount).toFixed(2) + ';' + dateFormatted + '\n';
+      });
+
+      var blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      var url = URL.createObjectURL(blob);
+      var link = document.createElement('a');
+      link.href = url;
+      link.download = 'harcamalar_' + monthName + '_' + year + '.csv';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+    }
+
+    // ── Tümünü Yenile ──
+    function refreshAll() {
+      populateMonthSelector();
+      updateSummary();
+      updatePieChart();
+      renderExpenseList();
+    }
+
+    // ── Form Gönderme ──
+    document.getElementById('expenseForm').addEventListener('submit', function(e) {
+      e.preventDefault();
+
+      var desc = document.getElementById('desc').value.trim();
+      var amount = document.getElementById('amount').value;
+      var category = document.getElementById('category').value;
+      var date = document.getElementById('date').value;
+
+      if (!desc || !amount || !date) return;
+
+      addExpense({
+        description: desc,
+        amount: parseFloat(amount),
+        category: category,
+        date: date
+      });
+
+      this.reset();
+      // Bugünün tarihini tekrar ayarla
+      document.getElementById('date').valueAsDate = new Date();
+      refreshAll();
+    });
+
+    // ── Ay Değiştiğinde Güncelle ──
+    document.getElementById('monthSelect').addEventListener('change', function() {
+      updateSummary();
+      updatePieChart();
+      renderExpenseList();
+    });
+
+    // ── Sayfa Yüklendiğinde ──
+    (function init() {
+      document.getElementById('date').valueAsDate = new Date();
+      refreshAll();
+    })();
+  </script>
+
+</body>
+</html>
