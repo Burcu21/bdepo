@@ -395,6 +395,13 @@
       'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'
     ];
 
+    // ── Yardımcı: HTML Escape ──
+    function escapeHTML(str) {
+      var div = document.createElement('div');
+      div.appendChild(document.createTextNode(str));
+      return div.innerHTML;
+    }
+
     // ── localStorage İşlemleri ──
     function getExpenses() {
       try {
@@ -586,7 +593,7 @@
         html += '<div class="expense-item">';
         html += '  <div class="expense-left">';
         html += '    <span class="cat-badge" style="background:' + color + '"></span>';
-        html += '    <span class="expense-desc" title="' + e.description + '">' + e.description + '</span>';
+        html += '    <span class="expense-desc" title="' + escapeHTML(e.description) + '">' + escapeHTML(e.description) + '</span>';
         html += '  </div>';
         html += '  <div class="expense-meta">';
         html += '    <span class="expense-date">' + dateFormatted + '</span>';
@@ -627,7 +634,8 @@
 
       filtered.forEach(function(e) {
         var dateFormatted = new Date(e.date).toLocaleDateString('tr-TR');
-        csvContent += '"' + e.description + '";"' + e.category + '";' + parseFloat(e.amount).toFixed(2) + ';' + dateFormatted + '\n';
+        var safeDesc = e.description.replace(/"/g, '""');
+        csvContent += '"' + safeDesc + '";"' + e.category + '";' + parseFloat(e.amount).toFixed(2) + ';' + dateFormatted + '\n';
       });
 
       var blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
